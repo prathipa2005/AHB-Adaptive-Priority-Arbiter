@@ -1,0 +1,47 @@
+module AHB_Top_Hybrid(
+    input logic HCLK, HRESETn
+);
+    // Master side signals
+    logic req1, req2, gnt1, gnt2;
+    logic [31:0] HADDR_M1, HADDR_M2;
+    logic [31:0] HWDATA_M1, HWDATA_M2;
+    logic HWRITE_M1, HWRITE_M2;
+    logic [31:0] HRDATA_S, HRDATA;
+    logic sel1, sel2;
+    logic HREADY;
+
+    // Instantiate Masters
+    AHB_Master #(.ID(1)) M1 (HCLK,HRESETn,gnt1,req1,HADDR_M1,HWRITE_M1,HWDATA_M1,HRDATA,HREADY);
+    AHB_Master #(.ID(2)) M2 (HCLK,HRESETn,gnt2,req2,HADDR_M2,HWRITE_M2,HWDATA_M2,HRDATA,HREADY);
+
+    // Hybrid Arbiter
+    AHB_Arbiter_Hybrid arb (.HCLK(HCLK),.HRESETn(HRESETn),.req1(req1),.req2(req2),.gnt1(gnt1),.gnt2(gnt2));
+
+    // Bus multiplexing
+    logic [31:0] HADDR, HWDATA;
+    logic HWRITE;
+
+    assign HADDR  = (gnt1) ? HADDR_M1  : (gnt2) ? HADDR_M2  : 32'b0;
+    assign HWRITE = (gnt1) ? HWRITE_M1 : (gnt2) ? HWRITE_M2 : 1'b0;
+    assign HWDATA = (gnt1) ? HWDATA_M1 : (gnt2) ? HWDATA_M2 : 32'b0;
+
+    // Decoder
+    AHB_Decoder dec(.HADDR(HADDR),.sel1(sel1),.sel2(sel2));
+
+    // Slave responses
+    logic [31:0] HRDATA_S1, HRDATA_S2;
+    AHB_Slave #(.ID(1)) S1(HCLK,HRESETn,HADDR,HWRITE,HWDATA,HRDATA_S1);
+    AHB_Slave #(.ID(2)) S2(HCLK,HRESETn,HADDR,HWRITE,HWDATA,HRDATA_S2);
+
+    assign HRDATA = sel1 ? HRDATA_S1 : sel2 ? HRDATA_S2 : 32'hDEAD_BEEF;
+
+    assign HREADY = 1'b1;
+
+    // Keep req1 and req2 assignments inside top (if any), else remove extra stimulus
+endmodule
+
+
+//======================================================
+// Testbench for Hybrid (Same style as Fixed)
+
+

@@ -1,0 +1,33 @@
+module AHB_Master #(parameter ID=0)(
+    input  logic        HCLK, HRESETn,
+    input  logic        HGRANT,
+    output logic        HBUSREQ,
+    output logic [31:0] HADDR,
+    output logic        HWRITE,
+    output logic [31:0] HWDATA,
+    input  logic [31:0] HRDATA,
+    input  logic        HREADY
+);
+    logic [3:0] counter;
+    logic [31:0] addr;
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if(!HRESETn) begin
+            counter <= 0;
+            HBUSREQ <= 0;
+            addr <= 0;
+        end else begin
+            counter <= counter + 1;
+            HBUSREQ <= (counter[2]) ? 1'b1 : 1'b0;
+            if (HGRANT) begin
+                HWRITE <= counter[0]; // alternate read/write
+                HADDR  <= addr;
+                HWDATA <= addr + ID;
+                addr   <= addr + 4;
+            end
+        end
+    end
+endmodule
+
+
+

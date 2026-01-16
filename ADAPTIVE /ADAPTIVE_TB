@@ -1,0 +1,29 @@
+
+`timescale 1ns/1ps
+
+module tb_AHB_Top_Hybrid;
+    logic HCLK, HRESETn;
+    AHB_Top_Hybrid uut (.HCLK(HCLK), .HRESETn(HRESETn));
+
+    initial HCLK = 0;
+    always #5 HCLK = ~HCLK;
+
+    integer cycle = 0;
+    always @(posedge HCLK) begin
+        cycle++;
+        $display("Cycle %0d | req1=%0b req2=%0b gnt1=%0b gnt2=%0b | HADDR=%h | HWRITE=%0b",
+            cycle, uut.req1, uut.req2, uut.gnt1, uut.gnt2, uut.HADDR, uut.HWRITE);
+
+        if(uut.gnt1)
+            $display(">> Master 1 Granted Bus (Hybrid)");
+        else if(uut.gnt2)
+            $display(">> Master 2 Granted Bus (Hybrid)");
+    end
+
+    initial begin
+        $dumpfile("hybrid.vcd");
+        $dumpvars(0, tb_AHB_Top_Hybrid);
+        HRESETn = 0; #20; HRESETn = 1;
+        #200 $finish;
+    end
+endmodule

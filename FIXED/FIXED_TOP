@@ -1,0 +1,135 @@
+module AHB_Top_Fixed(
+    input logic clk,
+    input logic rst_n
+);
+
+    // --------------------------
+    // Shared Bus Signals
+    // --------------------------
+    logic [31:0] HADDR;
+    logic HWRITE;
+    logic [1:0] HTRANS;
+    logic [31:0] HWDATA;
+    logic [31:0] HRDATA;
+    logic HREADY;
+
+    // Slave select signals
+    logic HSEL1, HSEL2;
+
+    // Arbiter signals
+    logic grant1, grant2;
+    logic req1, req2;
+
+    // Individual master signals
+    logic [31:0] HADDR_M1, HADDR_M2;
+    logic HWRITE_M1, HWRITE_M2;
+    logic [1:0] HTRANS_M1, HTRANS_M2;
+    logic [31:0] HWDATA_M1, HWDATA_M2;
+
+    // Slave outputs
+    logic [31:0] HRDATA_S1, HRDATA_S2;
+    logic HREADY_S1, HREADY_S2;
+
+    // --------------------------
+    // Masters
+    // --------------------------
+    AHB_Master M1(
+        .clk(clk), .rst_n(rst_n), .HREADY(HREADY),
+        .HADDR(HADDR_M1), .HWRITE(HWRITE_M1),
+        .HTRANS(HTRANS_M1), .HWDATA(HWDATA_M1),
+        .HRDATA(HRDATA), .HGRANT(grant1)
+    );
+
+    AHB_Master M2(
+        .clk(clk), .rst_n(rst_n), .HREADY(HREADY),
+        .HADDR(HADDR_M2), .HWRITE(HWRITE_M2),
+        .HTRANS(HTRANS_M2), .HWDATA(HWDATA_M2),
+        .HRDATA(HRDATA), .HGRANT(grant2)
+    );
+
+    // --------------------------
+    // Fixed-Priority Arbiter
+    // --------------------------
+    AHB_Arbiter arb_fixed(
+        .clk(clk), .rst_n(rst_n), .req1(req1), .req2(req2),
+        .grant1(grant1), .grant2(grant2)
+    );
+
+    // --------------------------
+    // Decoder
+    // --------------------------
+    AHB_Decoder dec(
+        .HADDR(HADDR), .HSEL1(HSEL1), .HSEL2(HSEL2)
+    );
+
+    // --------------------------
+    // Slaves
+    // --------------------------
+    AHB_Slave S1(
+        .clk(clk), .rst_n(rst_n), .HSEL(HSEL1),
+        .HADDR(HADDR), .HWRITE(HWRITE),
+        .HTRANS(HTRANS), .HWDATA(HWDATA),
+        .HRDATA(HRDATA_S1), .HREADY(HREADY_S1)
+    );
+
+    AHB_Slave S2(
+        .clk(clk), .rst_n(rst_n), .HSEL(HSEL2),
+        .HADDR(HADDR), .HWRITE(HWRITE),
+        .HTRANS(HTRANS), .HWDATA(HWDATA),
+        .HRDATA(HRDATA_S2), .HREADY(HREADY_S2)
+    );
+
+    // --------------------------
+    // Bus Multiplexing
+    // --------------------------
+    always_comb begin
+        if(grant1) begin
+            HADDR  = HADDR_M1;
+            HWRITE = HWRITE_M1;
+            HTRANS = HTRANS_M1;
+            HWDATA = HWDATA_M1;
+        end
+        else if(grant2) begin
+            HADDR  = HADDR_M2;
+            HWRITE = HWRITE_M2;
+            HTRANS = HTRANS_M2;
+            HWDATA = HWDATA_M2;
+        end
+        else begin
+            HADDR  = 32'h0;
+            HWRITE = 0;
+            HTRANS = 2'b00;
+            HWDATA = 32'h0;
+        end
+    end
+
+    // --------------------------
+    // Slave response selection
+    // --------------------------
+    always_comb begin
+        if(HSEL1) begin
+            HRDATA = HRDATA_S1;
+            HREADY = HREADY_S1;
+        end
+        else if(HSEL2) begin
+            HRDATA = HRDATA_S2;
+            HREADY = HREADY_S2;
+        end
+        else begin
+            HRDATA = 32'h0;
+            HREADY = 1'b1;
+        end
+    end
+
+    // --------------------------
+    // Example Master Requests
+    // --------------------------
+    initial begin
+        req1 = 0; req2 = 0;
+        #20 req1 = 1;
+        #30 req2 = 1;
+        #80 req1 = 0;
+        #20 req2 = 0;
+    end
+
+endmodule

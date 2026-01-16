@@ -1,0 +1,12 @@
+module AHB_Decoder(
+    input logic [31:0] HADDR,
+    output logic HSEL1,
+    output logic HSEL2
+);
+    always_comb begin
+        if(HADDR[31:28] == 4'h0)
+            {HSEL1, HSEL2} = 2'b10;
+        else
+            {HSEL1, HSEL2} = 2'b01;
+    end
+endmodule

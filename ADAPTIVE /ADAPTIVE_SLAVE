@@ -1,0 +1,20 @@
+module AHB_Slave #(parameter ID=0)(
+    input  logic        HCLK, HRESETn,
+    input  logic [31:0] HADDR,
+    input  logic        HWRITE,
+    input  logic [31:0] HWDATA,
+    output logic [31:0] HRDATA
+);
+    logic [31:0] mem [0:15];
+
+    always_ff @(posedge HCLK or negedge HRESETn) begin
+        if(!HRESETn)
+            for(int i=0;i<16;i++) mem[i] <= 0;
+        else if(HWRITE)
+            mem[HADDR[5:2]] <= HWDATA;
+    end
+
+    assign HRDATA = mem[HADDR[5:2]];
+endmodule
+
+

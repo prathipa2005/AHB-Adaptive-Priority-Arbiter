@@ -1,0 +1,26 @@
+module AHB_Slave(
+    input logic clk,
+    input logic rst_n,
+    input logic HSEL,
+    input logic [31:0] HADDR,
+    input logic HWRITE,
+    input logic [1:0] HTRANS,
+    input logic [31:0] HWDATA,
+    output logic [31:0] HRDATA,
+    output logic HREADY
+);
+    always_ff @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            HRDATA <= 32'h0;
+            HREADY <= 1;
+        end
+        else if(HSEL && HWRITE && HTRANS[1]) begin
+            HRDATA <= HWDATA + HADDR;
+            HREADY <= 1;
+        end
+        else begin
+            HRDATA <= HRDATA;
+            HREADY <= 1;
+        end
+    end
+endmodule

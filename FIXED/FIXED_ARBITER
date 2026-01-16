@@ -1,0 +1,18 @@
+module AHB_Arbiter(
+    input logic clk,
+    input logic rst_n,
+    input logic req1,
+    input logic req2,
+    output logic grant1,
+    output logic grant2
+);
+    always_comb begin
+        if(req1)
+            {grant1, grant2} = 2'b10; // Master1 higher priority
+        else if(req2)
+            {grant1, grant2} = 2'b01;
+        else
+            {grant1, grant2} = 2'b00;
+    end
+endmodule
+				

@@ -1,0 +1,11 @@
+module AHB_Decoder(
+    input  logic [31:0] HADDR,
+    output logic        sel1, sel2
+);
+    always_comb begin
+        sel1 = (HADDR[7:4] == 4'h0);
+        sel2 = (HADDR[7:4] == 4'h1);
+    end
+endmodule
+
+

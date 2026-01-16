@@ -1,0 +1,26 @@
+module AHB_Master(
+    input logic clk,
+    input logic rst_n,
+    input logic HREADY,
+    output logic [31:0] HADDR,
+    output logic HWRITE,
+    output logic [1:0] HTRANS,
+    output logic [31:0] HWDATA,
+    input logic [31:0] HRDATA,
+    input logic HGRANT
+);
+    always_ff @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            HADDR <= 32'h0;
+            HWRITE <= 0;
+            HTRANS <= 2'b00;
+            HWDATA <= 32'h0;
+        end
+        else if(HGRANT && HREADY) begin
+            HADDR <= HADDR + 4;
+            HWRITE <= 1;
+            HTRANS <= 2'b10; // NONSEQ
+            HWDATA <= HWDATA + 1;
+        end
+    end
+endmodule
